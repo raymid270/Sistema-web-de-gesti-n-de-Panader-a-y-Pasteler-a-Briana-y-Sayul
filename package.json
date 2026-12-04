@@ -1,0 +1,30 @@
+{
+  "name": "pangest",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "postinstall": "npm run prisma:generate --workspace=apps/api",
+    "dev": "npm run build --workspace=apps/web && npm run dev --workspace=apps/api",
+    "build": "npm run build --workspaces --if-present",
+    "start": "npm run start --workspace=apps/api",
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "format": "prettier --write .",
+    "test": "npm run test --workspace=apps/web",
+    "test:core": "npm run test:core --workspace=apps/web",
+    "test:cart": "npm run test:cart --workspace=apps/web",
+    "test:fast": "npm run test:fast --workspace=apps/web",
+    "test:slow": "npm run test:slow --workspace=apps/web"
+  },
+  "devDependencies": {
+    "prettier": "^3.6.2",
+    "typescript": "^5.9.3"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ]
+}

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f3e9">
+  <title>Tu pedido — Briana y Sayul</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://images.unsplash.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body class="app-page">
+  <header class="app-header">
+    <a class="brand" href="index.html"><span class="brand-mark">BS</span><span>Panadería y Pastelería <b>Briana y Sayul</b></span></a>
+    <a class="app-back" href="index.html">← <span>Volver a la web</span></a>
+  </header>
+  <main class="app-shell">
+    <div class="app-greeting">
+      <div><div class="section-kicker">HECHO FRESCO CADA DÍA</div><h1>¿Qué se te <em>antoja?</em></h1><p>Recién hecho, como siempre.</p></div>
+      <div class="delivery-chip">⌖ &nbsp;Recojo en tienda <span>•</span></div>
+    </div>
+    <label class="app-search" for="product-search"><span aria-hidden="true">⌕</span><input id="product-search" type="search" placeholder="Busca tu favorito…" autocomplete="off"><kbd>Ctrl K</kbd></label>
+    <div class="category-row" aria-label="Filtrar por categoría"><button class="category active" data-category="all">Todo</button></div>
+    <div class="app-section-title"><h2>Productos de la casa</h2><span>Recién horneados →</span></div>
+    <div class="app-products" aria-live="polite"></div>
+    <div class="app-cart" aria-live="polite"><div class="cart-icon">▱<i>0</i></div><div><b>Tu pedido</b><small><span class="cart-count">0 productos</span> · listo para recoger</small></div><strong class="cart-total">S/ 0.00</strong><button class="checkout" disabled>Continuar →</button></div>
+    <nav class="app-tabbar"><a class="selected" href="app.html">⌂<small>Inicio</small></a><a href="#product-search" class="focus-search">⌕<small>Buscar</small></a><a href="index.html">♡<small>Web</small></a></nav>
+  </main>
+  <div class="payment-overlay" aria-hidden="true">
+    <section class="payment-modal" role="dialog" aria-modal="true" aria-labelledby="payment-title">
+      <button class="payment-close" aria-label="Cerrar">×</button>
+      <div class="section-kicker">UN PASO MÁS</div><h2 id="payment-title">Coordina tu <em>pedido</em></h2>
+      <p class="payment-intro">Paga por Yape y envíanos el comprobante por WhatsApp.</p>
+      <div class="customer-fields">
+        <label>Tu nombre<input id="customer-name" name="name" required minlength="2" maxlength="160" autocomplete="name"></label>
+        <label>Celular<input id="customer-phone" name="telephone" type="tel" inputmode="tel" required pattern="[\s0-9+()-]{9,16}" autocomplete="tel" placeholder="999 999 999"></label>
+      </div>
+      <p class="order-error" role="alert" hidden></p>
+      <div class="payment-lines"></div>
+      <div class="payment-total"><span>Total de tu pedido</span><b class="modal-total">S/ 0.00</b></div>
+      <div class="payment-number"><span>Billetera digital</span><b class="yape-badge">Yape</b></div>
+      <div class="payment-number"><span>Número para el pago</span><b class="yape-number">918 304 067</b></div>
+      <p class="payment-hint">WhatsApp abrirá con el detalle para coordinar la entrega y el pago.</p>
+      <button class="whatsapp-order">Enviar pedido por WhatsApp <span>↗</span></button>
+    </section>
+  </div>
+  <script src="app.js" defer></script>
+</body>
+</html>

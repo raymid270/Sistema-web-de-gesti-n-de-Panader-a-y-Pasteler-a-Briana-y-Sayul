@@ -1,0 +1,176 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider          = "mysql"
+  url               = env("DATABASE_URL")
+  shadowDatabaseUrl = env("SHADOW_DATABASE_URL")
+}
+
+enum EstadoPedido {
+  BORRADOR
+  PENDIENTE_PAGO
+  PAGADO
+  EN_PREPARACION
+  LISTO
+  ENTREGADO
+  CANCELADO
+}
+
+enum MetodoPago {
+  YAPE
+  PLIN
+  OTRO
+}
+
+enum EstadoPago {
+  PENDIENTE
+  COMPROBANTE_RECIBIDO
+  CONFIRMADO
+  RECHAZADO
+  REEMBOLSADO
+}
+
+enum RolAdmin {
+  ADMIN
+  EDITOR
+}
+
+model Categoria {
+  id          String     @id @default(cuid()) @db.VarChar(30)
+  nombre      String     @unique @db.VarChar(100)
+  slug        String     @unique @db.VarChar(120)
+  descripcion String?    @db.VarChar(500)
+  activa      Boolean    @default(true)
+  orden       Int        @default(0)
+  productos   Producto[]
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([activa, orden])
+}
+
+model Producto {
+  id          String        @id @default(cuid()) @db.VarChar(30)
+  nombre      String        @db.VarChar(180)
+  slug        String        @unique @db.VarChar(200)
+  descripcion String?       @db.Text
+  precio      Decimal       @db.Decimal(10, 2)
+  imagenUrl   String?       @db.VarChar(2048)
+  sku         String?       @unique @db.VarChar(80)
+  stock       Int           @default(0)
+  destacado   Boolean       @default(false)
+  activo      Boolean       @default(true)
+  orden       Int           @default(0)
+  categoriaId String        @db.VarChar(30)
+  categoria   Categoria     @relation(fields: [categoriaId], references: [id], onDelete: Restrict)
+  lineas      LineaPedido[]
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([categoriaId, activo, orden])
+  @@index([activo, destacado])
+  @@fulltext([nombre, descripcion])
+}
+
+model Cliente {
+  id        String   @id @default(cuid()) @db.VarChar(30)
+  nombre    String   @db.VarChar(160)
+  telefono  String   @unique @db.VarChar(32)
+  email     String?  @unique @db.VarChar(191)
+  pedidos   Pedido[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Pedido {
+  id                    String        @id @default(cuid()) @db.VarChar(30)
+  codigo                String        @unique @default(cuid()) @db.VarChar(40)
+  clienteId             String?       @db.VarChar(30)
+  cliente               Cliente?      @relation(fields: [clienteId], references: [id], onDelete: SetNull)
+  estado                EstadoPedido  @default(PENDIENTE_PAGO)
+  total                 Decimal       @db.Decimal(10, 2)
+  inventarioActualizado Boolean       @default(false)
+  notas                 String?       @db.Text
+  lineas                LineaPedido[]
+  pago                  Pago?
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+
+  @@index([estado, createdAt])
+  @@index([clienteId, createdAt])
+}
+
+model LineaPedido {
+  id             String   @id @default(cuid()) @db.VarChar(30)
+  pedidoId       String   @db.VarChar(30)
+  pedido         Pedido   @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+  productoId     String   @db.VarChar(30)
+  producto       Producto @relation(fields: [productoId], references: [id], onDelete: Restrict)
+  cantidad       Int
+  precioUnitario Decimal  @db.Decimal(10, 2)
+  subtotal       Decimal  @db.Decimal(10, 2)
+
+  @@index([productoId])
+}
+
+model Pago {
+  id             String     @id @default(cuid()) @db.VarChar(30)
+  pedidoId       String     @unique @db.VarChar(30)
+  pedido         Pedido     @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+  metodo         MetodoPago
+  estado         EstadoPago @default(PENDIENTE)
+  referencia     String?    @db.VarChar(191)
+  comprobanteUrl String?    @db.VarChar(2048)
+  monto          Decimal    @db.Decimal(10, 2)
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+}
+
+model UsuarioAdmin {
+  id           String            @id @default(cuid()) @db.VarChar(30)
+  nombre       String            @db.VarChar(120)
+  email        String            @unique @db.VarChar(191)
+  passwordHash String            @db.VarChar(255)
+  rol          RolAdmin          @default(ADMIN)
+  activo       Boolean           @default(true)
+  ultimoAcceso DateTime?
+  sesiones     SesionAdmin[]
+  eventos      EventoAuditoria[]
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+}
+
+model SesionAdmin {
+  id        String       @id @default(cuid()) @db.VarChar(30)
+  tokenHash String       @unique @db.Char(64)
+  usuarioId String       @db.VarChar(30)
+  usuario   UsuarioAdmin @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  expiraEn  DateTime
+  createdAt DateTime     @default(now())
+
+  @@index([usuarioId, expiraEn])
+  @@index([expiraEn])
+}
+
+model EventoAuditoria {
+  id        String        @id @default(cuid()) @db.VarChar(30)
+  usuarioId String?       @db.VarChar(30)
+  usuario   UsuarioAdmin? @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
+  accion    String        @db.VarChar(80)
+  entidad   String        @db.VarChar(80)
+  entidadId String?       @db.VarChar(30)
+  detalle   Json?
+  ip        String?       @db.VarChar(64)
+  createdAt DateTime      @default(now())
+
+  @@index([entidad, entidadId, createdAt])
+  @@index([usuarioId, createdAt])
+}
+
+model AjusteNegocio {
+  clave     String   @id @db.VarChar(100)
+  valor     String   @db.Text
+  updatedAt DateTime @updatedAt
+}

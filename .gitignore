@@ -1,0 +1,11 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+.turbo/
+.pnpm-store/
+playwright-report/
+test-results/
+apps/api/prisma/*.db

@@ -1,0 +1,15 @@
+FROM node:22-alpine AS build
+WORKDIR /workspace
+RUN corepack enable
+COPY package.json pnpm-workspace.yaml ./
+COPY pnpm-lock.yaml ./
+COPY apps/api/package.json apps/api/package.json
+COPY apps/web/package.json apps/web/package.json
+COPY packages/api-contract/package.json packages/api-contract/package.json
+COPY apps/api/prisma/schema.prisma apps/api/prisma/schema.prisma
+RUN pnpm install --frozen-lockfile --filter @pangest/api...
+COPY apps/api apps/api
+RUN pnpm --filter @pangest/api exec prisma generate
+RUN pnpm --filter @pangest/api build
+ENV NODE_ENV=production
+CMD ["sh", "-c", "pnpm --filter @pangest/api prisma:deploy && pnpm --filter @pangest/api start"]

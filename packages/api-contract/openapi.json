@@ -1,0 +1,104 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "PanGest CMS API",
+    "version": "1.0.0",
+    "description": "API del catálogo público y del panel administrativo de Panadería Briana y Sayul. Las rutas /admin requieren la cookie HttpOnly pangest_admin emitida por el inicio de sesión."
+  },
+  "servers": [{ "url": "http://localhost:3000/api/v1", "description": "Desarrollo local" }],
+  "tags": [
+    { "name": "Catálogo público" },
+    { "name": "Sesión administrativa" },
+    { "name": "Panel administrativo" }
+  ],
+  "paths": {
+    "/catalogo/productos": {
+      "get": {
+        "tags": ["Catálogo público"],
+        "summary": "Lista productos activos de la tienda",
+        "parameters": [{ "name": "categoria", "in": "query", "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Productos visibles para clientes", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/PublicProduct" } } } } } }
+      }
+    },
+    "/catalogo/categorias": {
+      "get": {
+        "tags": ["Catálogo público"], "summary": "Lista categorías activas",
+        "responses": { "200": { "description": "Categorías visibles", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Category" } } } } } }
+      }
+    },
+    "/configuracion/negocio": {
+      "get": {
+        "tags": ["Catálogo público"], "summary": "Obtiene los datos públicos de la tienda",
+        "responses": { "200": { "description": "Información comercial", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/BusinessSettings" } } } } }
+      }
+    },
+    "/pedidos": {
+      "post": {
+        "tags": ["Catálogo público"], "summary": "Registra el pedido antes de abrir WhatsApp",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["nombre", "telefono", "lineas"], "properties": { "nombre": { "type": "string", "minLength": 2 }, "telefono": { "type": "string", "pattern": "^(\\+?51)?\\d{9}$" }, "lineas": { "type": "array", "minItems": 1, "items": { "type": "object", "required": ["productoId", "cantidad"], "properties": { "productoId": { "type": "string" }, "cantidad": { "type": "integer", "minimum": 1, "maximum": 50 } } } } } } } } },
+        "responses": { "201": { "description": "Pedido y pago Yape registrados", "content": { "application/json": { "schema": { "type": "object", "properties": { "codigo": { "type": "string" }, "estado": { "type": "string", "example": "PENDIENTE_PAGO" }, "total": { "type": "number" } } } } } }, "409": { "description": "Producto sin stock suficiente o ya no disponible" } }
+      }
+    },
+    "/admin/auth/login": {
+      "post": {
+        "tags": ["Sesión administrativa"], "summary": "Inicia sesión y establece una cookie HttpOnly",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["email", "password"], "properties": { "email": { "type": "string", "format": "email" }, "password": { "type": "string", "minLength": 10 } } } } } },
+        "responses": { "201": { "description": "Sesión creada", "headers": { "Set-Cookie": { "schema": { "type": "string" }, "description": "pangest_admin; HttpOnly; SameSite=Lax; vence en ocho horas" } } }, "401": { "$ref": "#/components/responses/Unauthorized" } }
+      }
+    },
+    "/admin/auth/me": {
+      "get": { "tags": ["Sesión administrativa"], "summary": "Devuelve el usuario de la sesión actual", "security": [{ "adminCookie": [] }], "responses": { "200": { "description": "Sesión activa" }, "401": { "$ref": "#/components/responses/Unauthorized" } } }
+    },
+    "/admin/auth/logout": {
+      "post": { "tags": ["Sesión administrativa"], "summary": "Revoca la sesión actual", "security": [{ "adminCookie": [] }], "responses": { "201": { "description": "Sesión cerrada" } } }
+    },
+    "/admin/dashboard": {
+      "get": { "tags": ["Panel administrativo"], "summary": "Obtiene métricas, pedidos recientes e inventario bajo", "security": [{ "adminCookie": [] }], "responses": { "200": { "description": "Resumen del negocio" }, "401": { "$ref": "#/components/responses/Unauthorized" } } }
+    },
+    "/admin/productos": {
+      "get": { "tags": ["Panel administrativo"], "summary": "Busca y filtra productos", "security": [{ "adminCookie": [] }], "parameters": [{ "name": "q", "in": "query", "schema": { "type": "string" } }, { "name": "categoriaId", "in": "query", "schema": { "type": "string" } }, { "name": "estado", "in": "query", "schema": { "type": "string", "enum": ["activos", "inactivos"] } }], "responses": { "200": { "description": "Productos administrativos", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Product" } } } } } } },
+      "post": { "tags": ["Panel administrativo"], "summary": "Crea un producto", "security": [{ "adminCookie": [] }], "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ProductInput" } } } }, "responses": { "201": { "description": "Producto creado", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Product" } } } } } }
+    },
+    "/admin/productos/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "put": { "tags": ["Panel administrativo"], "summary": "Actualiza un producto", "security": [{ "adminCookie": [] }], "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ProductInput" } } } }, "responses": { "200": { "description": "Producto actualizado" }, "404": { "$ref": "#/components/responses/NotFound" } } },
+      "delete": { "tags": ["Panel administrativo"], "summary": "Archiva un producto sin borrar su historial", "security": [{ "adminCookie": [] }], "responses": { "200": { "description": "Producto archivado" } } }
+    },
+    "/admin/categorias": {
+      "get": { "tags": ["Panel administrativo"], "summary": "Lista categorías y cantidad de productos", "security": [{ "adminCookie": [] }], "responses": { "200": { "description": "Categorías administrativas" } } },
+      "post": { "tags": ["Panel administrativo"], "summary": "Crea una categoría", "security": [{ "adminCookie": [] }], "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CategoryInput" } } } }, "responses": { "201": { "description": "Categoría creada" } } }
+    },
+    "/admin/categorias/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "put": { "tags": ["Panel administrativo"], "summary": "Actualiza una categoría", "security": [{ "adminCookie": [] }], "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CategoryInput" } } } }, "responses": { "200": { "description": "Categoría actualizada" } } },
+      "delete": { "tags": ["Panel administrativo"], "summary": "Archiva una categoría vacía", "security": [{ "adminCookie": [] }], "responses": { "200": { "description": "Categoría archivada" }, "409": { "description": "La categoría aún contiene productos" } } }
+    },
+    "/admin/pedidos": {
+      "get": { "tags": ["Panel administrativo"], "summary": "Lista pedidos con cliente, pago y detalle", "security": [{ "adminCookie": [] }], "parameters": [{ "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 200 } }], "responses": { "200": { "description": "Pedidos de la tienda" } } }
+    },
+    "/admin/pedidos/{id}/estado": {
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "put": { "tags": ["Panel administrativo"], "summary": "Actualiza el estado de un pedido", "security": [{ "adminCookie": [] }], "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["estado"], "properties": { "estado": { "type": "string", "enum": ["BORRADOR", "PENDIENTE_PAGO", "PAGADO", "EN_PREPARACION", "LISTO", "ENTREGADO", "CANCELADO"] } } } } } }, "responses": { "200": { "description": "Estado actualizado" } } }
+    },
+    "/admin/configuracion": {
+      "get": { "tags": ["Panel administrativo"], "summary": "Obtiene los datos editables del negocio", "security": [{ "adminCookie": [] }], "responses": { "200": { "description": "Configuración de tienda", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/BusinessSettings" } } } } } },
+      "put": { "tags": ["Panel administrativo"], "summary": "Actualiza los datos comerciales", "security": [{ "adminCookie": [] }], "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/BusinessSettings" } } } }, "responses": { "200": { "description": "Configuración guardada" } } }
+    }
+  },
+  "components": {
+    "securitySchemes": { "adminCookie": { "type": "apiKey", "in": "cookie", "name": "pangest_admin" } },
+    "parameters": { "Id": { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } } },
+    "responses": {
+      "Unauthorized": { "description": "Inicio de sesión requerido o sesión vencida" },
+      "NotFound": { "description": "El registro no existe" }
+    },
+    "schemas": {
+      "PublicProduct": { "type": "object", "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "description": { "type": "string" }, "price": { "type": "number" }, "image": { "type": "string" }, "tag": { "type": "string" }, "category": { "type": "string" } } },
+      "Product": { "type": "object", "properties": { "id": { "type": "string" }, "nombre": { "type": "string" }, "slug": { "type": "string" }, "descripcion": { "type": ["string", "null"] }, "precio": { "type": "number" }, "imagenUrl": { "type": ["string", "null"] }, "sku": { "type": ["string", "null"] }, "stock": { "type": "integer" }, "destacado": { "type": "boolean" }, "activo": { "type": "boolean" }, "orden": { "type": "integer" }, "categoriaId": { "type": "string" } } },
+      "ProductInput": { "type": "object", "required": ["nombre", "precio", "stock", "orden", "categoriaId"], "properties": { "nombre": { "type": "string", "minLength": 2, "maxLength": 180 }, "descripcion": { "type": ["string", "null"] }, "precio": { "type": "number", "exclusiveMinimum": 0 }, "imagenUrl": { "type": ["string", "null"] }, "sku": { "type": ["string", "null"] }, "stock": { "type": "integer", "minimum": 0 }, "destacado": { "type": "boolean" }, "activo": { "type": "boolean" }, "orden": { "type": "integer", "minimum": 0 }, "categoriaId": { "type": "string" } } },
+      "Category": { "type": "object", "properties": { "id": { "type": "string" }, "nombre": { "type": "string" }, "slug": { "type": "string" } } },
+      "CategoryInput": { "type": "object", "required": ["nombre", "orden"], "properties": { "nombre": { "type": "string", "minLength": 2, "maxLength": 100 }, "descripcion": { "type": ["string", "null"] }, "activa": { "type": "boolean" }, "orden": { "type": "integer", "minimum": 0 } } },
+      "BusinessSettings": { "type": "object", "required": ["nombreComercial", "telefonoWhatsapp", "direccion", "horario"], "properties": { "nombreComercial": { "type": "string" }, "telefonoWhatsapp": { "type": "string" }, "direccion": { "type": "string" }, "horario": { "type": "string" }, "moneda": { "type": "string" }, "zonaHoraria": { "type": "string" } } }
+    }
+  }
+}
